@@ -1,0 +1,29 @@
+name: ci-cd
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  ci:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 构建
+        run: |
+          docker run --rm -v "$PWD":/app -w /app -e GOPROXY=https://goproxy.cn,direct golang:1.26-alpine go build ./...
+
+      - name: 测试
+        run: |
+          docker run --rm -v "$PWD":/app -w /app -e GOPROXY=https://goproxy.cn,direct golang:1.26-alpine go test ./...
+
+  deploy:
+    needs: ci
+    runs-on: self-hosted
+    steps:
+      - name: 部署
+        run: |
+          cd ~/my-demo
+          git pull origin main
+          docker compose up -d --build
